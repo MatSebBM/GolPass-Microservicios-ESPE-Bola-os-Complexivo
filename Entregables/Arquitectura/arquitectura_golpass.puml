@@ -1,0 +1,61 @@
+@startuml
+!theme mars
+skinparam componentStyle rectangle
+
+title Arquitectura de Microservicios - Sistema de Reservas GolPass
+
+actor "Cliente / Hincha" as cliente
+actor "Administrador" as admin
+
+node "Capa de Presentación" {
+    component "Frontend (React + Vite)" as frontend
+}
+
+node "Capa de Microservicios (Backend)" {
+    
+    package "Microservicio de Autenticación" {
+        component "Usuarios & Auth\n(Spring Boot)" as ms_users
+    }
+    
+    package "Microservicio de Partidos" {
+        component "Gestión de Escenarios\ny Partidos (NestJS)" as ms_eventos
+    }
+    
+    package "Microservicio de Reservas" {
+        component "Motor Transaccional\ny Tickets QR (NestJS)" as ms_reservas
+    }
+}
+
+node "Capa de Persistencia" {
+    database "PostgreSQL" as db_users {
+        [Usuarios DB]
+    }
+    
+    database "MySQL" as db_eventos {
+        [Partidos DB]
+    }
+    
+    database "MySQL " as db_reservas {
+        [Reservas DB]
+    }
+}
+
+' Relaciones de usuarios
+cliente --> frontend : Interacción Web
+admin --> frontend : Gestión / Reportes
+
+' Peticiones REST y Seguridad JWT
+frontend -down-> ms_users : REST / Autenticación
+frontend -down-> ms_eventos : REST + Token JWT
+frontend -down-> ms_reservas : REST + Token JWT
+
+' Comunicación con Bases de datos
+ms_users -down-> db_users : JPA / JDBC
+ms_eventos -down-> db_eventos : TypeORM
+ms_reservas -down-> db_reservas : TypeORM
+
+' Comunicación entre microservicios (si aplica validación cruzada)
+ms_reservas .right.> ms_eventos : "Verifica Disponibilidad"
+ms_reservas .up.> ms_users : "Valida Identidad"
+
+@enduml
